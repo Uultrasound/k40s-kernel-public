@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -28,9 +31,9 @@ jobs:
       - name: Clone kernel source (munch-s-oss)
         run: |
           git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
-          echo "=== defconfigs found ==="
-          (ls kernel/arch/arm64/configs/vendor/ 2>/dev/null | grep -i munch) || true
+          echo "=== defconfigs ==="
           (ls kernel/arch/arm64/configs/ 2>/dev/null | grep -i munch) || true
+          (ls kernel/arch/arm64/configs/vendor/ 2>/dev/null | grep -i munch) || true
 
       - name: Download AOSP clang r416183b
         run: |
@@ -45,15 +48,16 @@ jobs:
       - name: Build kernel
         working-directory: kernel
         run: |
+          set -o pipefail
           export PATH="$PWD/../clang/bin:$PATH"
-          if [ -f arch/arm64/configs/vendor/munch_defconfig ]; then
-            DEF=vendor/munch_defconfig
+          if [ -f arch/arm64/configs/vendor/munch_user_defconfig ]; then
+            DEF=vendor/munch_user_defconfig
           else
-            DEF=munch_defconfig
+            DEF=munch_user_defconfig
           fi
           echo "defconfig: $DEF"
-          make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- $DEF
-          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image
+          make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- $DEF 2>&1 | tee ../build.log
+          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
           ls -lh out/arch/arm64/boot/ || true
 
       - name: Upload kernel Image
@@ -64,3 +68,14 @@ jobs:
             kernel/out/arch/arm64/boot/Image
             kernel/out/arch/arm64/boot/Image.gz
           if-no-files-found: warn
+
+      - name: Push build log on failure
+        if: failure()
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci@bot.local"
+          mkdir -p logs
+          cp build.log logs/latest.log 2>/dev/null || echo "no log" > logs/latest.log
+          git add logs/latest.log
+          git commit -m "ci: build log [skip ci]" || true
+          git push origin HEAD:main || true
