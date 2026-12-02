@@ -28,23 +28,32 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
 
-      - name: Clone LineageOS kernel (lineage-20)
+      - name: Clone CN-Scars kernel source
         run: |
-          git clone --depth 1 --branch lineage-20 https://github.com/LineageOS/android_kernel_xiaomi_sm8250.git kernel
+          git clone --depth 1 --branch master https://github.com/CN-Scars/pixel_experience_kernel_xiaomi_sm8250_kernelSU.git kernel
           echo "=== configs ==="
-          ls kernel/arch/arm64/configs/vendor/xiaomi/ | head -30
+          ls kernel/arch/arm64/configs/
+          echo "=== vendor/xiaomi ==="
+          ls kernel/arch/arm64/configs/vendor/xiaomi/ | head -20
+          echo "=== KSU check ==="
+          ls kernel/KernelSU 2>/dev/null || echo "no built-in KSU"
 
       - name: Download AOSP clang r416183b
         run: |
           git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
           ls clang/bin | head -8
 
-      - name: Patch KernelSU v0.9.5
+      - name: Patch KernelSU v0.9.5 if not built-in
         working-directory: kernel
         run: |
-          curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
+          if [ -d KernelSU ] && [ -f KernelSU/kernel/ksu.c ]; then
+            echo "KSU already built-in, skip patch"
+          else
+            echo "patching KSU v0.9.5"
+            curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
+          fi
 
-      - name: Merge defconfig and build
+      - name: Build kernel
         working-directory: kernel
         run: |
           set -o pipefail
@@ -52,7 +61,7 @@ jobs:
           make ARCH=arm64 O=out CC=clang defconfig 2>&1 | tee ../build.log
           scripts/kconfig/merge_config.sh -O out out/.config arch/arm64/configs/vendor/xiaomi/sm8250-common.config arch/arm64/configs/vendor/xiaomi/munch.config 2>&1 | tee -a ../build.log
           make ARCH=arm64 O=out CC=clang olddefconfig 2>&1 | tee -a ../build.log
-          grep -E "CONFIG_LOCALVERSION|CONFIG_DRM_MSM_DSI|CONFIG_MODVERSIONS" out/.config | tee -a ../build.log || true
+          grep -E "CONFIG_LOCALVERSION|CONFIG_MACH_XIAOMI_MUNCH|CONFIG_MODVERSIONS|CONFIG_KEXEC" out/.config | tee -a ../build.log || true
           make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
           ls -lh out/arch/arm64/boot/ || true
 
