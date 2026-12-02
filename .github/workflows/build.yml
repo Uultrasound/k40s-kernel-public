@@ -26,7 +26,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu ccache
+          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
 
       - name: Clone LineageOS kernel source
         run: |
@@ -36,9 +36,9 @@ jobs:
           echo "=== techpack ==="
           ls kernel/techpack/ 2>/dev/null || echo "no techpack dir"
 
-      - name: Download AOSP clang r487747c
+      - name: Download AOSP clang r416183b
         run: |
-          git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r487747c.git clang
+          git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
           ls clang/bin | head -8
 
       - name: Patch KernelSU v0.9.5
@@ -67,8 +67,6 @@ jobs:
           path: |
             kernel/out/arch/arm64/boot/Image
             kernel/out/arch/arm64/boot/Image.gz
-            kernel/out/arch/arm64/boot/dtb
-            kernel/out/arch/arm64/boot/dtbo.img
           if-no-files-found: warn
 
       - name: Push build log on failure
