@@ -45,6 +45,12 @@ jobs:
         run: |
           curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
 
+      - name: Patch OSS driver bugs
+        working-directory: kernel
+        run: |
+          sed -i 's/strnstr(dev_name(dev), "mdp")/strnstr(dev_name(dev), "mdp", strlen(dev_name(dev)))/' drivers/gpu/drm/msm/msm_drv.c
+          grep -n 'compare_name_mdp' -A 3 drivers/gpu/drm/msm/msm_drv.c | head -10
+
       - name: Build kernel
         working-directory: kernel
         run: |
