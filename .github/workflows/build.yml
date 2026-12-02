@@ -1,0 +1,66 @@
+name: build-kernel
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost 2>/dev/null || true
+          sudo apt-get clean
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+
+      - name: Clone kernel source (munch-s-oss)
+        run: |
+          git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+          echo "=== defconfigs found ==="
+          (ls kernel/arch/arm64/configs/vendor/ 2>/dev/null | grep -i munch) || true
+          (ls kernel/arch/arm64/configs/ 2>/dev/null | grep -i munch) || true
+
+      - name: Download AOSP clang r416183b
+        run: |
+          git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
+          ls clang/bin | head -5
+
+      - name: Patch KernelSU v0.9.5
+        working-directory: kernel
+        run: |
+          curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
+
+      - name: Build kernel
+        working-directory: kernel
+        run: |
+          export PATH="$PWD/../clang/bin:$PATH"
+          if [ -f arch/arm64/configs/vendor/munch_defconfig ]; then
+            DEF=vendor/munch_defconfig
+          else
+            DEF=munch_defconfig
+          fi
+          echo "defconfig: $DEF"
+          make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- $DEF
+          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image
+          ls -lh out/arch/arm64/boot/ || true
+
+      - name: Upload kernel Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-image
+          path: |
+            kernel/out/arch/arm64/boot/Image
+            kernel/out/arch/arm64/boot/Image.gz
+          if-no-files-found: warn
