@@ -38,7 +38,7 @@ jobs:
       - name: Download AOSP clang r416183b
         run: |
           git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
-          ls clang/bin | head -5
+          ls clang/bin | head -8
 
       - name: Patch KernelSU v0.9.5
         working-directory: kernel
@@ -57,7 +57,10 @@ jobs:
           fi
           echo "defconfig: $DEF"
           make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- $DEF 2>&1 | tee ../build.log
-          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
+          make -j$(nproc) O=out ARCH=arm64 \
+            CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+            LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
+            Image 2>&1 | tee -a ../build.log
           ls -lh out/arch/arm64/boot/ || true
 
       - name: Upload kernel Image
