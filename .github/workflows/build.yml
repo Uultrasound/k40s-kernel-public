@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 180
+    timeout-minutes: 240
 
     steps:
       - name: Checkout
@@ -19,25 +19,26 @@ jobs:
 
       - name: Free disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost 2>/dev/null || true
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/cargo /usr/local/graalvm 2>/dev/null || true
           sudo apt-get clean
           df -h /
 
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu ccache
 
-      - name: Clone kernel source (munch-s-oss)
+      - name: Clone LineageOS kernel source
         run: |
-          git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
-          echo "=== defconfigs ==="
-          (ls kernel/arch/arm64/configs/ 2>/dev/null | grep -i munch) || true
-          (ls kernel/arch/arm64/configs/vendor/ 2>/dev/null | grep -i munch) || true
+          git clone --depth 1 --branch lineage-21 https://github.com/LineageOS/android_kernel_xiaomi_sm8250.git kernel
+          echo "=== configs ==="
+          ls kernel/arch/arm64/configs/vendor/xiaomi/ | head -30
+          echo "=== techpack ==="
+          ls kernel/techpack/ 2>/dev/null || echo "no techpack dir"
 
-      - name: Download AOSP clang r416183b
+      - name: Download AOSP clang r487747c
         run: |
-          git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
+          git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r487747c.git clang
           ls clang/bin | head -8
 
       - name: Patch KernelSU v0.9.5
@@ -45,31 +46,18 @@ jobs:
         run: |
           curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
 
-      - name: Patch OSS driver bugs
-        working-directory: kernel
-        run: |
-          sed -i 's/strnstr(dev_name(dev), "mdp")/strnstr(dev_name(dev), "mdp", strlen(dev_name(dev)))/' drivers/gpu/drm/msm/msm_drv.c
-          grep -n 'compare_name_mdp' -A 3 drivers/gpu/drm/msm/msm_drv.c | head -10
-
-      - name: Build kernel
+      - name: Merge defconfig and build
         working-directory: kernel
         run: |
           set -o pipefail
           export PATH="$PWD/../clang/bin:$PATH"
-          if [ -f arch/arm64/configs/vendor/munch_user_defconfig ]; then
-            DEF=vendor/munch_user_defconfig
-          else
-            DEF=munch_user_defconfig
+          make ARCH=arm64 O=out CC=clang defconfig 2>&1 | tee ../build.log
+          if [ -f arch/arm64/configs/vendor/xiaomi/munch.config ]; then
+            scripts/kconfig/merge_config.sh -O out out/.config arch/arm64/configs/vendor/xiaomi/sm8250-common.config arch/arm64/configs/vendor/xiaomi/munch.config 2>&1 | tee -a ../build.log
           fi
-          echo "defconfig: $DEF"
-          make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- $DEF 2>&1 | tee ../build.log
-          echo "CONFIG_DRM_MSM=y" >> out/.config
-          echo "CONFIG_DRM_MSM_DSI=y" >> out/.config
-          echo "CONFIG_DRM_MSM_DSI_PLL=y" >> out/.config
-          echo "# CONFIG_DYNAMIC_DEBUG is not set" >> out/.config
-          make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig 2>&1 | tee -a ../build.log
-          grep -E "CONFIG_DRM_MSM|DYNAMIC_DEBUG" out/.config | tee -a ../build.log || true
-          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
+          make ARCH=arm64 O=out CC=clang olddefconfig 2>&1 | tee -a ../build.log
+          grep -E "CONFIG_LOCALVERSION|CONFIG_DRM_MSM_DSI" out/.config | tee -a ../build.log || true
+          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
           ls -lh out/arch/arm64/boot/ || true
 
       - name: Upload kernel Image
@@ -79,6 +67,8 @@ jobs:
           path: |
             kernel/out/arch/arm64/boot/Image
             kernel/out/arch/arm64/boot/Image.gz
+            kernel/out/arch/arm64/boot/dtb
+            kernel/out/arch/arm64/boot/dtbo.img
           if-no-files-found: warn
 
       - name: Push build log on failure
