@@ -28,9 +28,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
 
-      - name: Clone kernel source (munch-s-oss)
+      - name: Clone LineageOS kernel (lineage-20)
         run: |
-          git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+          git clone --depth 1 --branch lineage-20 https://github.com/LineageOS/android_kernel_xiaomi_sm8250.git kernel
+          echo "=== configs ==="
+          ls kernel/arch/arm64/configs/vendor/xiaomi/ | head -30
 
       - name: Download AOSP clang r416183b
         run: |
@@ -42,34 +44,16 @@ jobs:
         run: |
           curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
 
-      - name: Apply source patches
-        working-directory: kernel
-        run: |
-          sed -i 's/strnstr(dev_name(dev), "mdp")/strnstr(dev_name(dev), "mdp", strlen(dev_name(dev)))/' drivers/gpu/drm/msm/msm_drv.c
-          cp ../patches/dsi_display_stub.c drivers/gpu/drm/msm/
-          echo 'obj-y += dsi_display_stub.o' >> drivers/gpu/drm/msm/Makefile
-          tail -3 drivers/gpu/drm/msm/Makefile
-
-      - name: Build kernel
+      - name: Merge defconfig and build
         working-directory: kernel
         run: |
           set -o pipefail
           export PATH="$PWD/../clang/bin:$PATH"
-          if [ -f arch/arm64/configs/vendor/munch_user_defconfig ]; then
-            DEF=vendor/munch_user_defconfig
-          else
-            DEF=munch_user_defconfig
-          fi
-          echo "defconfig: $DEF"
-          make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- $DEF 2>&1 | tee ../build.log
-          echo "CONFIG_DRM_MSM=y" >> out/.config
-          echo "CONFIG_DRM_MSM_DSI=y" >> out/.config
-          echo "CONFIG_DRM_MSM_DSI_PLL=y" >> out/.config
-          echo "# CONFIG_DYNAMIC_DEBUG is not set" >> out/.config
-          echo "# CONFIG_DYNAMIC_DEBUG_CORE is not set" >> out/.config
-          make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig 2>&1 | tee -a ../build.log
-          grep -E "CONFIG_DRM_MSM|DYNAMIC_DEBUG" out/.config | tee -a ../build.log || true
-          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
+          make ARCH=arm64 O=out CC=clang defconfig 2>&1 | tee ../build.log
+          scripts/kconfig/merge_config.sh -O out out/.config arch/arm64/configs/vendor/xiaomi/sm8250-common.config arch/arm64/configs/vendor/xiaomi/munch.config 2>&1 | tee -a ../build.log
+          make ARCH=arm64 O=out CC=clang olddefconfig 2>&1 | tee -a ../build.log
+          grep -E "CONFIG_LOCALVERSION|CONFIG_DRM_MSM_DSI|CONFIG_MODVERSIONS" out/.config | tee -a ../build.log || true
+          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
           ls -lh out/arch/arm64/boot/ || true
 
       - name: Upload kernel Image
