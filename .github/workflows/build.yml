@@ -178,6 +178,19 @@ jobs:
           gzip -6 -c kernel/out/vmlinux > out_img/vmlinux.gz
           ls -lh out_img/
 
+      - name: Commit Image to branch
+        if: success()
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          mkdir -p "out/${{ matrix.variant }}"
+          cp out_img/Image.gz out_img/config.txt "out/${{ matrix.variant }}/"
+          git config user.name "ci-bot"
+          git config user.email "ci@bot.local"
+          git add "out/${{ matrix.variant }}"
+          git commit -m "ci: image ${{ matrix.variant }} run ${{ github.run_number }} [skip ci]" || true
+          git push origin HEAD:refs/heads/img-${{ matrix.variant }} --force
+
       - name: Upload kernel Image
         uses: actions/upload-artifact@v4
         with:
