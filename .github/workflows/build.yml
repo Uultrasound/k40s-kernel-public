@@ -49,6 +49,15 @@ jobs:
           grep -E "^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION)" kernel/Makefile | head -4
           ls -l kernel/arch/arm64/configs/vendor/munch_user_defconfig
 
+      - name: Pin UTS_RELEASE to 4.19.157-perf
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          # scripts/setlocalversion appends -g<hash>-dirty in a git checkout, which
+          # would change vermagic and make every stock vendor .ko refuse to load.
+          rm -rf kernel/.git
+          ls -a kernel | head -5
+
       - name: Neutralize python2 gcc-wrapper
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
@@ -152,9 +161,11 @@ jobs:
             ./scripts/config --file out/.config -d RELOCATABLE -d RANDOMIZE_BASE
           fi
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          echo "===== UTS_RELEASE ====="
+          cat out/include/generated/utsrelease.h
           echo "===== CONFIG CHECK (${{ matrix.variant }}) ====="
-          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|MODULE_REL_CRCS|HAVE_ARCH_PREL32_RELOCATIONS|DRM|DRM_MIPI_DSI|DRM_MSM|RELOCATABLE|RANDOMIZE_BASE|LOCALVERSION)=" out/.config || true
-          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG|RELOCATABLE) " out/.config || true
+          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|MODULE_REL_CRCS|HAVE_ARCH_PREL32_RELOCATIONS|DRM|DRM_MIPI_DSI|DRM_MSM|RELOCATABLE|RANDOMIZE_BASE|LOCALVERSION|LOCALVERSION_AUTO)=" out/.config || true
+          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG|RELOCATABLE|LOCALVERSION_AUTO) " out/.config || true
 
       - name: Build kernel
         working-directory: kernel
@@ -166,6 +177,7 @@ jobs:
           make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image
           ls -lh out/arch/arm64/boot/
           aarch64-linux-gnu-nm out/vmlinux | grep " ksu_" | head -5 || true
+          strings out/arch/arm64/boot/Image | grep -m1 "4.19.157-perf" || true
 
       - name: Stage Image
         run: |
