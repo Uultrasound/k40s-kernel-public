@@ -60,6 +60,29 @@ jobs:
           chmod +x kernel/scripts/gcc-wrapper.py
           head -5 kernel/scripts/gcc-wrapper.py
 
+      - name: Add modversions shim
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          cat > kernel/kernel/abi_shim.c <<'SEOF'
+          // genksyms cannot generate a CRC for gsi_write_channel_scratch()
+          // (it takes a __packed union by value), leaving __crc_gsi_write_channel_scratch
+          // undefined. In a PIE (-shared) vmlinux link that turns into an illegal
+          // R_AARCH64_ABS32. Provide a real definition so the relocation resolves.
+          #include <linux/types.h>
+
+          unsigned int __crc_gsi_write_channel_scratch = 0;
+          SEOF
+          echo 'obj-y += abi_shim.o' >> kernel/kernel/Makefile
+          tail -3 kernel/kernel/Makefile
+
+      - name: Download AOSP clang r416183b
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
+          ./clang/bin/clang --version | head -2
+
       - name: Add DRM display stubs
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
@@ -92,13 +115,6 @@ jobs:
           echo 'obj-y += dsi_stub.o' >> kernel/drivers/gpu/drm/Makefile
           tail -3 kernel/drivers/gpu/drm/Makefile
 
-      - name: Download AOSP clang r416183b
-        run: |
-          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
-          set -x
-          git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
-          ./clang/bin/clang --version | head -2
-
       - name: Install KernelSU v0.9.5
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
@@ -125,10 +141,10 @@ jobs:
           set -x
           export PATH="$PWD/../clang/bin:$PATH"
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- vendor/munch_user_defconfig
-          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG -d RELOCATABLE -d RANDOMIZE_BASE
+          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           echo "===== CONFIG CHECK ====="
-          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|LOCALVERSION)=" out/.config || true
+          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|RELOCATABLE|LOCALVERSION)=" out/.config || true
           grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG|RELOCATABLE) " out/.config || true
 
       - name: Build kernel
