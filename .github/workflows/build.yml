@@ -125,11 +125,11 @@ jobs:
           set -x
           export PATH="$PWD/../clang/bin:$PATH"
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- vendor/munch_user_defconfig
-          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG
+          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG -d RELOCATABLE -d RANDOMIZE_BASE
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           echo "===== CONFIG CHECK ====="
           grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|LOCALVERSION)=" out/.config || true
-          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG) " out/.config || true
+          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG|RELOCATABLE) " out/.config || true
 
       - name: Build kernel
         working-directory: kernel
