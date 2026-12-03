@@ -1,1 +1,294 @@
-no log
+=== run start Thu Dec  3 04:50:04 UTC 2026 ===
+sha=474cf5b57625dc1f4f5f4580025fab8aee0c931f
++ sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache
++ sudo apt-get clean
++ df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       146G   37G  110G  25% /
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+Preconfiguring packages ...
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 263453 files and directories currently installed.)
+Preparing to unpack .../libssl-dev_3.0.2-0ubuntu1.31_amd64.deb ...
+Unpacking libssl-dev:amd64 (3.0.2-0ubuntu1.31) over (3.0.2-0ubuntu1.30) ...
+Preparing to unpack .../libssl3_3.0.2-0ubuntu1.31_amd64.deb ...
+Unpacking libssl3:amd64 (3.0.2-0ubuntu1.31) over (3.0.2-0ubuntu1.30) ...
+Setting up libssl3:amd64 (3.0.2-0ubuntu1.31) ...
+Selecting previously unselected package gcc-11-aarch64-linux-gnu-base:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 263453 files and directories currently installed.)
+Preparing to unpack .../00-gcc-11-aarch64-linux-gnu-base_11.4.0-1ubuntu1~22.04.3cross1_amd64.deb ...
+Unpacking gcc-11-aarch64-linux-gnu-base:amd64 (11.4.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package cpp-11-aarch64-linux-gnu.
+Preparing to unpack .../01-cpp-11-aarch64-linux-gnu_11.4.0-1ubuntu1~22.04.3cross1_amd64.deb ...
+Unpacking cpp-11-aarch64-linux-gnu (11.4.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package cpp-aarch64-linux-gnu.
+Preparing to unpack .../02-cpp-aarch64-linux-gnu_4%3a11.2.0-1ubuntu1_amd64.deb ...
+Unpacking cpp-aarch64-linux-gnu (4:11.2.0-1ubuntu1) ...
+Selecting previously unselected package binutils-aarch64-linux-gnu.
+Preparing to unpack .../03-binutils-aarch64-linux-gnu_2.38-4ubuntu2.14_amd64.deb ...
+Unpacking binutils-aarch64-linux-gnu (2.38-4ubuntu2.14) ...
+Selecting previously unselected package gcc-11-cross-base.
+Preparing to unpack .../04-gcc-11-cross-base_11.4.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking gcc-11-cross-base (11.4.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package gcc-12-cross-base.
+Preparing to unpack .../05-gcc-12-cross-base_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking gcc-12-cross-base (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libc6-arm64-cross.
+Preparing to unpack .../06-libc6-arm64-cross_2.35-0ubuntu1cross3_all.deb ...
+Unpacking libc6-arm64-cross (2.35-0ubuntu1cross3) ...
+Selecting previously unselected package libgcc-s1-arm64-cross.
+Preparing to unpack .../07-libgcc-s1-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libgcc-s1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libgomp1-arm64-cross.
+Preparing to unpack .../08-libgomp1-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libgomp1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libitm1-arm64-cross.
+Preparing to unpack .../09-libitm1-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libitm1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libatomic1-arm64-cross.
+Preparing to unpack .../10-libatomic1-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libatomic1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libasan6-arm64-cross.
+Preparing to unpack .../11-libasan6-arm64-cross_11.4.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libasan6-arm64-cross (11.4.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package liblsan0-arm64-cross.
+Preparing to unpack .../12-liblsan0-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking liblsan0-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libtsan0-arm64-cross.
+Preparing to unpack .../13-libtsan0-arm64-cross_11.4.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libtsan0-arm64-cross (11.4.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libstdc++6-arm64-cross.
+Preparing to unpack .../14-libstdc++6-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libstdc++6-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libubsan1-arm64-cross.
+Preparing to unpack .../15-libubsan1-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libubsan1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libhwasan0-arm64-cross.
+Preparing to unpack .../16-libhwasan0-arm64-cross_12.3.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libhwasan0-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package libgcc-11-dev-arm64-cross.
+Preparing to unpack .../17-libgcc-11-dev-arm64-cross_11.4.0-1ubuntu1~22.04.3cross1_all.deb ...
+Unpacking libgcc-11-dev-arm64-cross (11.4.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package gcc-11-aarch64-linux-gnu.
+Preparing to unpack .../18-gcc-11-aarch64-linux-gnu_11.4.0-1ubuntu1~22.04.3cross1_amd64.deb ...
+Unpacking gcc-11-aarch64-linux-gnu (11.4.0-1ubuntu1~22.04.3cross1) ...
+Selecting previously unselected package gcc-aarch64-linux-gnu.
+Preparing to unpack .../19-gcc-aarch64-linux-gnu_4%3a11.2.0-1ubuntu1_amd64.deb ...
+Unpacking gcc-aarch64-linux-gnu (4:11.2.0-1ubuntu1) ...
+Selecting previously unselected package libelf-dev:amd64.
+Preparing to unpack .../20-libelf-dev_0.186-1ubuntu0.2_amd64.deb ...
+Unpacking libelf-dev:amd64 (0.186-1ubuntu0.2) ...
+Preparing to unpack .../21-zip_3.0-12ubuntu0.1_amd64.deb ...
+Unpacking zip (3.0-12ubuntu0.1) over (3.0-12build2) ...
+Selecting previously unselected package libfdt1:amd64.
+Preparing to unpack .../22-libfdt1_1.6.1-1_amd64.deb ...
+Unpacking libfdt1:amd64 (1.6.1-1) ...
+Selecting previously unselected package device-tree-compiler.
+Preparing to unpack .../23-device-tree-compiler_1.6.1-1_amd64.deb ...
+Unpacking device-tree-compiler (1.6.1-1) ...
+Selecting previously unselected package linux-libc-dev-arm64-cross.
+Preparing to unpack .../24-linux-libc-dev-arm64-cross_5.15.0-22.22cross3_all.deb ...
+Unpacking linux-libc-dev-arm64-cross (5.15.0-22.22cross3) ...
+Selecting previously unselected package libc6-dev-arm64-cross.
+Preparing to unpack .../25-libc6-dev-arm64-cross_2.35-0ubuntu1cross3_all.deb ...
+Unpacking libc6-dev-arm64-cross (2.35-0ubuntu1cross3) ...
+Setting up gcc-11-aarch64-linux-gnu-base:amd64 (11.4.0-1ubuntu1~22.04.3cross1) ...
+Setting up gcc-12-cross-base (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up binutils-aarch64-linux-gnu (2.38-4ubuntu2.14) ...
+Setting up libfdt1:amd64 (1.6.1-1) ...
+Setting up zip (3.0-12ubuntu0.1) ...
+Setting up libc6-arm64-cross (2.35-0ubuntu1cross3) ...
+Setting up libssl-dev:amd64 (3.0.2-0ubuntu1.31) ...
+Setting up libelf-dev:amd64 (0.186-1ubuntu0.2) ...
+Setting up device-tree-compiler (1.6.1-1) ...
+Setting up libitm1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up linux-libc-dev-arm64-cross (5.15.0-22.22cross3) ...
+Setting up cpp-11-aarch64-linux-gnu (11.4.0-1ubuntu1~22.04.3cross1) ...
+Setting up gcc-11-cross-base (11.4.0-1ubuntu1~22.04.3cross1) ...
+Setting up libgcc-s1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up libatomic1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up liblsan0-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up libgomp1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up libasan6-arm64-cross (11.4.0-1ubuntu1~22.04.3cross1) ...
+Setting up libtsan0-arm64-cross (11.4.0-1ubuntu1~22.04.3cross1) ...
+Setting up libhwasan0-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up libc6-dev-arm64-cross (2.35-0ubuntu1cross3) ...
+Setting up libstdc++6-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up cpp-aarch64-linux-gnu (4:11.2.0-1ubuntu1) ...
+Setting up libubsan1-arm64-cross (12.3.0-1ubuntu1~22.04.3cross1) ...
+Setting up libgcc-11-dev-arm64-cross (11.4.0-1ubuntu1~22.04.3cross1) ...
+Setting up gcc-11-aarch64-linux-gnu (11.4.0-1ubuntu1~22.04.3cross1) ...
+Setting up gcc-aarch64-linux-gnu (4:11.2.0-1ubuntu1) ...
+Processing triggers for man-db (2.10.2-1) ...
+Not building database; man-db/auto-update is not 'true'.
+Processing triggers for libc-bin (2.35-0ubuntu3.18) ...
+
+Running kernel seems to be up-to-date.
+
+Services to be restarted:
+ systemctl restart packagekit.service
+ systemctl restart php8.1-fpm.service
+ systemctl restart ssh.service
+ systemctl restart systemd-journald.service
+ /etc/needrestart/restart.d/systemd-manager
+ systemctl restart systemd-networkd.service
+ systemctl restart systemd-resolved.service
+ systemctl restart systemd-udevd.service
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+ systemctl restart systemd-logind.service
+ systemctl restart user@1001.service
+ systemctl restart walinuxagent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+Cloning into 'kernel'...
+Updating files:  24% (15076/61404)Updating files:  25% (15351/61404)Updating files:  26% (15966/61404)Updating files:  27% (16580/61404)Updating files:  28% (17194/61404)Updating files:  29% (17808/61404)Updating files:  30% (18422/61404)Updating files:  31% (19036/61404)Updating files:  32% (19650/61404)Updating files:  33% (20264/61404)Updating files:  34% (20878/61404)Updating files:  35% (21492/61404)Updating files:  36% (22106/61404)Updating files:  37% (22720/61404)Updating files:  38% (23334/61404)Updating files:  39% (23948/61404)Updating files:  40% (24562/61404)Updating files:  40% (24592/61404)Updating files:  41% (25176/61404)Updating files:  42% (25790/61404)Updating files:  43% (26404/61404)Updating files:  44% (27018/61404)Updating files:  45% (27632/61404)Updating files:  46% (28246/61404)Updating files:  47% (28860/61404)Updating files:  48% (29474/61404)Updating files:  49% (30088/61404)Updating files:  50% (30702/61404)Updating files:  51% (31317/61404)Updating files:  52% (31931/61404)Updating files:  53% (32545/61404)Updating files:  54% (33159/61404)Updating files:  55% (33773/61404)Updating files:  56% (34387/61404)Updating files:  56% (34782/61404)Updating files:  57% (35001/61404)Updating files:  58% (35615/61404)Updating files:  59% (36229/61404)Updating files:  60% (36843/61404)Updating files:  61% (37457/61404)Updating files:  62% (38071/61404)Updating files:  63% (38685/61404)Updating files:  64% (39299/61404)Updating files:  65% (39913/61404)Updating files:  66% (40527/61404)Updating files:  67% (41141/61404)Updating files:  68% (41755/61404)Updating files:  69% (42369/61404)Updating files:  70% (42983/61404)Updating files:  71% (43597/61404)Updating files:  71% (43915/61404)Updating files:  72% (44211/61404)Updating files:  73% (44825/61404)Updating files:  74% (45439/61404)Updating files:  75% (46053/61404)Updating files:  76% (46668/61404)Updating files:  77% (47282/61404)Updating files:  78% (47896/61404)Updating files:  79% (48510/61404)Updating files:  80% (49124/61404)Updating files:  81% (49738/61404)Updating files:  82% (50352/61404)Updating files:  83% (50966/61404)Updating files:  84% (51580/61404)Updating files:  85% (52194/61404)Updating files:  86% (52808/61404)Updating files:  87% (53422/61404)Updating files:  88% (54036/61404)Updating files:  89% (54650/61404)Updating files:  90% (55264/61404)Updating files:  90% (55299/61404)Updating files:  91% (55878/61404)Updating files:  92% (56492/61404)Updating files:  93% (57106/61404)Updating files:  94% (57720/61404)Updating files:  95% (58334/61404)Updating files:  96% (58948/61404)Updating files:  97% (59562/61404)Updating files:  98% (60176/61404)Updating files:  99% (60790/61404)Updating files: 100% (61404/61404)Updating files: 100% (61404/61404), done.
++ echo '=== version ==='
+=== version ===
++ grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION)' kernel/Makefile
++ head -4
+VERSION = 4
+PATCHLEVEL = 19
+SUBLEVEL = 157
+EXTRAVERSION =
++ echo '=== defconfig present? ==='
+=== defconfig present? ===
++ ls -l kernel/arch/arm64/configs/vendor/munch_user_defconfig
+-rwxr-xr-x 1 runner runner 19962 Dec  3 04:52 kernel/arch/arm64/configs/vendor/munch_user_defconfig
++ git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
+Cloning into 'clang'...
+Updating files:   0% (18/5589)Updating files:   0% (37/5589)Updating files:   1% (56/5589)Updating files:   2% (112/5589)Updating files:   3% (168/5589)Updating files:   4% (224/5589)Updating files:   5% (280/5589)Updating files:   6% (336/5589)Updating files:   7% (392/5589)Updating files:   8% (448/5589)Updating files:   9% (504/5589)Updating files:  10% (559/5589)Updating files:  11% (615/5589)Updating files:  12% (671/5589)Updating files:  13% (727/5589)Updating files:  14% (783/5589)Updating files:  15% (839/5589)Updating files:  16% (895/5589)Updating files:  17% (951/5589)Updating files:  18% (1007/5589)Updating files:  19% (1062/5589)Updating files:  20% (1118/5589)Updating files:  21% (1174/5589)Updating files:  22% (1230/5589)Updating files:  23% (1286/5589)Updating files:  24% (1342/5589)Updating files:  25% (1398/5589)Updating files:  26% (1454/5589)Updating files:  27% (1510/5589)Updating files:  28% (1565/5589)Updating files:  29% (1621/5589)Updating files:  30% (1677/5589)Updating files:  31% (1733/5589)Updating files:  32% (1789/5589)Updating files:  33% (1845/5589)Updating files:  34% (1901/5589)Updating files:  35% (1957/5589)Updating files:  36% (2013/5589)Updating files:  37% (2068/5589)Updating files:  38% (2124/5589)Updating files:  39% (2180/5589)Updating files:  40% (2236/5589)Updating files:  41% (2292/5589)Updating files:  42% (2348/5589)Updating files:  43% (2404/5589)Updating files:  44% (2460/5589)Updating files:  45% (2516/5589)Updating files:  46% (2571/5589)Updating files:  47% (2627/5589)Updating files:  48% (2683/5589)Updating files:  49% (2739/5589)Updating files:  50% (2795/5589)Updating files:  51% (2851/5589)Updating files:  52% (2907/5589)Updating files:  53% (2963/5589)Updating files:  54% (3019/5589)Updating files:  55% (3074/5589)Updating files:  56% (3130/5589)Updating files:  57% (3186/5589)Updating files:  58% (3242/5589)Updating files:  59% (3298/5589)Updating files:  60% (3354/5589)Updating files:  61% (3410/5589)Updating files:  62% (3466/5589)Updating files:  62% (3485/5589)Updating files:  63% (3522/5589)Updating files:  64% (3577/5589)Updating files:  65% (3633/5589)Updating files:  66% (3689/5589)Updating files:  67% (3745/5589)Updating files:  68% (3801/5589)Updating files:  69% (3857/5589)Updating files:  69% (3886/5589)Updating files:  70% (3913/5589)Updating files:  70% (3968/5589)Updating files:  71% (3969/5589)Updating files:  72% (4025/5589)Updating files:  73% (4080/5589)Updating files:  74% (4136/5589)Updating files:  75% (4192/5589)Updating files:  76% (4248/5589)Updating files:  77% (4304/5589)Updating files:  78% (4360/5589)Updating files:  79% (4416/5589)Updating files:  80% (4472/5589)Updating files:  81% (4528/5589)Updating files:  82% (4583/5589)Updating files:  83% (4639/5589)Updating files:  84% (4695/5589)Updating files:  85% (4751/5589)Updating files:  86% (4807/5589)Updating files:  87% (4863/5589)Updating files:  88% (4919/5589)Updating files:  89% (4975/5589)Updating files:  90% (5031/5589)Updating files:  91% (5086/5589)Updating files:  92% (5142/5589)Updating files:  93% (5198/5589)Updating files:  94% (5254/5589)Updating files:  95% (5310/5589)Updating files:  96% (5366/5589)Updating files:  96% (5418/5589)Updating files:  97% (5422/5589)Updating files:  98% (5478/5589)Updating files:  99% (5534/5589)Updating files: 100% (5589/5589)Updating files: 100% (5589/5589), done.
++ ./clang/bin/clang --version
++ head -2
+Android (7284624, based on r416183b) clang version 12.0.5 (https://android.googlesource.com/toolchain/llvm-project c935d99d7cf2016289302412d708641d52d2f7ee)
+Target: x86_64-unknown-linux-gnu
++ git clone --depth 1 --branch v0.9.5 https://github.com/tiann/KernelSU.git KernelSU
+Cloning into 'KernelSU'...
+Note: switching to 'b766b98513b5a7eb33bc1c4a76b5702bf1288f07'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
++ ln -sfn ../../KernelSU/kernel kernel/drivers/kernelsu
++ grep -q kernelsu kernel/drivers/Makefile
++ echo 'obj-$(CONFIG_KSU) += kernelsu/'
++ grep -q drivers/kernelsu/Kconfig kernel/drivers/Kconfig
++ echo 'source "drivers/kernelsu/Kconfig"'
++ echo '=== wiring ==='
+=== wiring ===
++ grep -n kernelsu kernel/drivers/Makefile kernel/drivers/Kconfig
+kernel/drivers/Makefile:197:obj-$(CONFIG_KSU) += kernelsu/
+kernel/drivers/Kconfig:240:source "drivers/kernelsu/Kconfig"
++ echo '=== ksu dir ==='
+=== ksu dir ===
++ ls kernel/drivers/kernelsu/
++ head -20
+Kconfig
+LICENSE
+Makefile
+allowlist.c
+allowlist.h
+apk_sign.c
+apk_sign.h
+arch.h
+core_hook.c
+core_hook.h
+embed_ksud.c
+export_symbol.txt
+include
+kernel_compat.c
+kernel_compat.h
+klog.h
+ksu.c
+ksu.h
+ksud.c
+ksud.h
++ python3 patches/ksu_hooks.py kernel
+fs/exec.c
+  [ok] patched: ksu_handle_execveat
+fs/open.c
+  [ok] patched: ksu_handle_faccessat
+fs/read_write.c
+  [ok] patched: ksu_handle_vfs_read
+fs/stat.c
+  [ok] patched: ksu_handle_stat
+done
++ export PATH=/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/../clang/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/../clang/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ make ARCH=arm64 O=out vendor/munch_user_defconfig
+make[1]: Entering directory '/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out'
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  HOSTCC  scripts/basic/fixdep
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  GEN     ./Makefile
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  HOSTCC  scripts/kconfig/conf.o
+  YACC    scripts/kconfig/zconf.tab.c
+  LEX     scripts/kconfig/zconf.lex.c
+  HOSTCC  scripts/kconfig/zconf.tab.o
+  HOSTLD  scripts/kconfig/conf
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+init/Kconfig:17: syntax error
+init/Kconfig:16: invalid option
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+  File "/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out/../scripts/gcc-wrapper.py", line 34
+    print "error, forbidden warning:", m.group(2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+make[2]: *** [../scripts/kconfig/Makefile:104: vendor/munch_user_defconfig] Error 1
+make[1]: *** [/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/Makefile:584: vendor/munch_user_defconfig] Error 2
+make[1]: Leaving directory '/home/runner/work/k40s-kernel-public/k40s-kernel-public/kernel/out'
+make: *** [Makefile:146: sub-make] Error 2
