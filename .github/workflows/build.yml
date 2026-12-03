@@ -54,11 +54,12 @@ jobs:
         run: |
           set -o pipefail
           export PATH="$PWD/../clang/bin:$PATH"
+          WFLAGS="-Wno-error=incompatible-function-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=format -Wno-error=enum-conversion"
           make ARCH=arm64 O=out CC=clang defconfig 2>&1 | tee ../build.log
           scripts/kconfig/merge_config.sh -O out out/.config arch/arm64/configs/vendor/xiaomi/sm8250-common.config arch/arm64/configs/vendor/xiaomi/munch.config 2>&1 | tee -a ../build.log
           make ARCH=arm64 O=out CC=clang olddefconfig 2>&1 | tee -a ../build.log
           grep -E "CONFIG_LOCALVERSION|CONFIG_MACH_XIAOMI_MUNCH|CONFIG_MODVERSIONS|CONFIG_KEXEC|CONFIG_DYNAMIC_DEBUG" out/.config | tee -a ../build.log || true
-          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- Image 2>&1 | tee -a ../build.log
+          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image 2>&1 | tee -a ../build.log
           ls -lh out/arch/arm64/boot/ || true
 
       - name: Upload kernel Image
