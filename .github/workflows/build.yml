@@ -175,6 +175,7 @@ jobs:
           cp kernel/out/arch/arm64/boot/Image out_img/Image
           cp kernel/out/.config out_img/config.txt
           gzip -9 -c out_img/Image > out_img/Image.gz
+          gzip -6 -c kernel/out/vmlinux > out_img/vmlinux.gz
           ls -lh out_img/
 
       - name: Upload kernel Image
@@ -186,6 +187,19 @@ jobs:
             out_img/Image.gz
             out_img/config.txt
           if-no-files-found: warn
+
+      - name: Publish to release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          TAG="kernel-${{ matrix.variant }}-${{ github.run_number }}"
+          gh release create "$TAG" \
+            --title "K40S kernel ${{ matrix.variant }} (run ${{ github.run_number }})" \
+            --notes "Image / Image.gz / vmlinux.gz / config.txt for variant ${{ matrix.variant }}" \
+            out_img/Image out_img/Image.gz out_img/vmlinux.gz out_img/config.txt
 
       - name: Push build log on failure
         if: failure()
