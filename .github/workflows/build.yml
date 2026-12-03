@@ -31,15 +31,17 @@ jobs:
       - name: Clone CN-Scars kernel (thirteen)
         run: |
           git clone --depth 1 --branch thirteen https://github.com/CN-Scars/pixel_experience_kernel_xiaomi_sm8250_kernelSU.git kernel
-          echo "=== configs ==="
-          ls kernel/arch/arm64/configs/
-          echo "=== vendor/xiaomi ==="
           ls kernel/arch/arm64/configs/vendor/xiaomi/ | head -20
 
       - name: Download AOSP clang r416183b
         run: |
           git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
           ls clang/bin | head -8
+
+      - name: Apply build fixes
+        working-directory: kernel
+        run: |
+          python3 ../patches/fix_build.py
 
       - name: Patch KernelSU v0.9.5
         working-directory: kernel
