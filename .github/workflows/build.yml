@@ -17,32 +17,47 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Init log
+        run: |
+          echo "=== run start $(date -u) ===" > "$GITHUB_WORKSPACE/ci.log"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_WORKSPACE/ci.log"
+
       - name: Free disk space
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache 2>/dev/null || true
           sudo apt-get clean
           df -h /
 
       - name: Install build dependencies
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
 
       - name: Clone Xiaomi OSS kernel (munch-s-oss)
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
           echo "=== version ==="
           grep -E "^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION)" kernel/Makefile | head -4
-          echo "=== defconfig ==="
+          echo "=== defconfig present? ==="
           ls -l kernel/arch/arm64/configs/vendor/munch_user_defconfig
 
       - name: Download AOSP clang r416183b
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
           ./clang/bin/clang --version | head -2
 
       - name: Install KernelSU v0.9.5
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           git clone --depth 1 --branch v0.9.5 https://github.com/tiann/KernelSU.git KernelSU
           ln -sfn ../../KernelSU/kernel kernel/drivers/kernelsu
           grep -q "kernelsu" kernel/drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> kernel/drivers/Makefile
@@ -53,35 +68,43 @@ jobs:
           ls kernel/drivers/kernelsu/ | head -20
 
       - name: Patch KernelSU manual hooks
-        run: python3 patches/ksu_hooks.py kernel
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          python3 patches/ksu_hooks.py kernel
 
       - name: Configure
         working-directory: kernel
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           export PATH="$PWD/../clang/bin:$PATH"
-          make ARCH=arm64 O=out vendor/munch_user_defconfig 2>&1 | tail -3
+          make ARCH=arm64 O=out vendor/munch_user_defconfig
           ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO
-          make ARCH=arm64 O=out olddefconfig 2>&1 | tail -3
+          make ARCH=arm64 O=out olddefconfig
           echo "===== CONFIG CHECK ====="
-          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|LOCALVERSION)=" out/.config
-          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS) " out/.config
+          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|LOCALVERSION)=" out/.config || true
+          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS) " out/.config || true
 
       - name: Build kernel
         working-directory: kernel
         run: |
-          set -o pipefail
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           export PATH="$PWD/../clang/bin:$PATH"
           WFLAGS="-Wno-error=incompatible-function-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=format -Wno-error=enum-conversion -Wno-error=address-of-packed-member"
-          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image 2>&1 | tee ../build.log
+          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image
           ls -lh out/arch/arm64/boot/
-          echo "===== KSU SYMBOLS IN VMLINUX ====="
-          aarch64-linux-gnu-nm out/vmlinux | grep " ksu_" | head -10 || echo "no ksu symbols"
+          echo "===== KSU SYMBOLS ====="
+          aarch64-linux-gnu-nm out/vmlinux | grep " ksu_" | head -10 || true
 
       - name: Stage Image
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
           mkdir -p out_img
           cp kernel/out/arch/arm64/boot/Image out_img/Image
-          gzip -9 -c out_img/Image > out_img/Image.gz || true
+          gzip -9 -c out_img/Image > out_img/Image.gz
           ls -lh out_img/
 
       - name: Upload kernel Image
@@ -96,10 +119,12 @@ jobs:
       - name: Push build log on failure
         if: failure()
         run: |
+          set -x
+          sleep 3
           git config user.name "ci-bot"
           git config user.email "ci@bot.local"
           mkdir -p logs
-          cp build.log logs/latest.log 2>/dev/null || echo "no log" > logs/latest.log
+          cp "$GITHUB_WORKSPACE/ci.log" logs/latest.log 2>/dev/null || echo "no log" > logs/latest.log
           git add logs/latest.log
           git commit -m "ci: build log [skip ci]" || true
           git push origin HEAD:main || true
