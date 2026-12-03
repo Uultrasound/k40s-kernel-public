@@ -12,6 +12,10 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [pie, exec]
 
     steps:
       - name: Checkout
@@ -19,7 +23,7 @@ jobs:
 
       - name: Init log
         run: |
-          echo "=== run start $(date -u) ===" > "$GITHUB_WORKSPACE/ci.log"
+          echo "=== run start $(date -u) variant=${{ matrix.variant }} ===" > "$GITHUB_WORKSPACE/ci.log"
           echo "sha=$GITHUB_SHA" >> "$GITHUB_WORKSPACE/ci.log"
 
       - name: Free disk space
@@ -42,9 +46,7 @@ jobs:
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           set -x
           git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
-          echo "=== version ==="
           grep -E "^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION)" kernel/Makefile | head -4
-          echo "=== defconfig present? ==="
           ls -l kernel/arch/arm64/configs/vendor/munch_user_defconfig
 
       - name: Neutralize python2 gcc-wrapper
@@ -58,19 +60,18 @@ jobs:
           os.execvp(sys.argv[1], sys.argv[1:])
           PYEOF
           chmod +x kernel/scripts/gcc-wrapper.py
-          head -5 kernel/scripts/gcc-wrapper.py
+          head -3 kernel/scripts/gcc-wrapper.py
 
       - name: Add modversions shim
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           set -x
           cat > kernel/kernel/abi_shim.c <<'SEOF'
-          // genksyms cannot generate a CRC for gsi_write_channel_scratch()
-          // (it takes a __packed union by value), leaving __crc_gsi_write_channel_scratch
-          // undefined. In a PIE (-shared) vmlinux link that turns into an illegal
-          // R_AARCH64_ABS32. Provide a real definition so the relocation resolves.
           #include <linux/types.h>
 
+          // genksyms cannot version gsi_write_channel_scratch() (it takes a
+          // __packed union by value), so __crc_gsi_write_channel_scratch stays
+          // undefined. Give it a real definition.
           unsigned int __crc_gsi_write_channel_scratch = 0;
           SEOF
           echo 'obj-y += abi_shim.o' >> kernel/kernel/Makefile
@@ -88,11 +89,11 @@ jobs:
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           set -x
           cat > kernel/drivers/gpu/drm/dsi_stub.c <<'CEOF'
-          // Stubs for the Xiaomi DRM sysfs hooks whose real bodies live in the
-          // closed techpack/display (shipped on device as msm_drm.ko).
           #include <linux/kernel.h>
           #include <linux/types.h>
 
+          // Bodies live in the closed techpack/display, shipped on device as
+          // msm_drm.ko. Xiaomi's drm_sysfs.c calls them unconditionally.
           long dsi_display_set_disp_param(void *a, void *b, void *c) { return 0; }
           long dsi_display_get_disp_param(void *a, void *b, void *c) { return 0; }
           long dsi_display_write_mipi_reg(void *a, void *b, void *c) { return 0; }
@@ -113,7 +114,7 @@ jobs:
           long smart_fps_value_show(void *a, void *b, void *c) { return 0; }
           CEOF
           echo 'obj-y += dsi_stub.o' >> kernel/drivers/gpu/drm/Makefile
-          tail -3 kernel/drivers/gpu/drm/Makefile
+          tail -2 kernel/drivers/gpu/drm/Makefile
 
       - name: Install KernelSU v0.9.5
         run: |
@@ -123,16 +124,21 @@ jobs:
           ln -sfn ../../KernelSU/kernel kernel/drivers/kernelsu
           grep -q "kernelsu" kernel/drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> kernel/drivers/Makefile
           grep -q "drivers/kernelsu/Kconfig" kernel/drivers/Kconfig || echo 'source "drivers/kernelsu/Kconfig"' >> kernel/drivers/Kconfig
-          echo "=== wiring ==="
           grep -n kernelsu kernel/drivers/Makefile kernel/drivers/Kconfig
-          echo "=== ksu dir ==="
-          ls kernel/drivers/kernelsu/ | head -20
 
       - name: Patch KernelSU manual hooks
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           set -x
           python3 patches/ksu_hooks.py kernel
+
+      - name: Apply link fixes
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          python3 patches/fix_pie.py kernel
+          grep -n -A1 "select HAVE_ARCH_PREL32_RELOCATIONS" kernel/arch/arm64/Kconfig
+          grep -n "^#define __rticdata" kernel/include/linux/init.h
 
       - name: Configure
         working-directory: kernel
@@ -142,9 +148,12 @@ jobs:
           export PATH="$PWD/../clang/bin:$PATH"
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- vendor/munch_user_defconfig
           ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG
+          if [ "${{ matrix.variant }}" = "exec" ]; then
+            ./scripts/config --file out/.config -d RELOCATABLE -d RANDOMIZE_BASE
+          fi
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
-          echo "===== CONFIG CHECK ====="
-          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|RELOCATABLE|LOCALVERSION)=" out/.config || true
+          echo "===== CONFIG CHECK (${{ matrix.variant }}) ====="
+          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|MODULE_REL_CRCS|HAVE_ARCH_PREL32_RELOCATIONS|DRM|DRM_MIPI_DSI|DRM_MSM|RELOCATABLE|RANDOMIZE_BASE|LOCALVERSION)=" out/.config || true
           grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG|RELOCATABLE) " out/.config || true
 
       - name: Build kernel
@@ -156,8 +165,7 @@ jobs:
           WFLAGS="-Wno-error=incompatible-function-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=format -Wno-error=enum-conversion -Wno-error=address-of-packed-member"
           make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image
           ls -lh out/arch/arm64/boot/
-          echo "===== KSU SYMBOLS ====="
-          aarch64-linux-gnu-nm out/vmlinux | grep " ksu_" | head -10 || true
+          aarch64-linux-gnu-nm out/vmlinux | grep " ksu_" | head -5 || true
 
       - name: Stage Image
         run: |
@@ -165,27 +173,29 @@ jobs:
           set -x
           mkdir -p out_img
           cp kernel/out/arch/arm64/boot/Image out_img/Image
+          cp kernel/out/.config out_img/config.txt
           gzip -9 -c out_img/Image > out_img/Image.gz
           ls -lh out_img/
 
       - name: Upload kernel Image
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-image
+          name: kernel-image-${{ matrix.variant }}
           path: |
             out_img/Image
             out_img/Image.gz
+            out_img/config.txt
           if-no-files-found: warn
 
       - name: Push build log on failure
         if: failure()
         run: |
           set -x
-          sleep 3
           git config user.name "ci-bot"
           git config user.email "ci@bot.local"
           mkdir -p logs
-          cp "$GITHUB_WORKSPACE/ci.log" logs/latest.log 2>/dev/null || echo "no log" > logs/latest.log
-          git add logs/latest.log
-          git commit -m "ci: build log [skip ci]" || true
+          cp "$GITHUB_WORKSPACE/ci.log" "logs/${{ matrix.variant }}.log" 2>/dev/null || echo "no log" > "logs/${{ matrix.variant }}.log"
+          git add "logs/${{ matrix.variant }}.log"
+          git commit -m "ci: ${{ matrix.variant }} log [skip ci]" || true
+          git pull --rebase origin main || true
           git push origin HEAD:main || true
