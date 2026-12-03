@@ -47,6 +47,19 @@ jobs:
           echo "=== defconfig present? ==="
           ls -l kernel/arch/arm64/configs/vendor/munch_user_defconfig
 
+      - name: Neutralize python2 gcc-wrapper
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          cat > kernel/scripts/gcc-wrapper.py <<'PYEOF'
+          #!/usr/bin/env python3
+          import os
+          import sys
+          os.execvp(sys.argv[1], sys.argv[1:])
+          PYEOF
+          chmod +x kernel/scripts/gcc-wrapper.py
+          head -5 kernel/scripts/gcc-wrapper.py
+
       - name: Download AOSP clang r416183b
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
@@ -79,9 +92,9 @@ jobs:
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           set -x
           export PATH="$PWD/../clang/bin:$PATH"
-          make ARCH=arm64 O=out vendor/munch_user_defconfig
+          make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- vendor/munch_user_defconfig
           ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO
-          make ARCH=arm64 O=out olddefconfig
+          make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           echo "===== CONFIG CHECK ====="
           grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|LOCALVERSION)=" out/.config || true
           grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS) " out/.config || true
