@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 240
+    timeout-minutes: 300
 
     steps:
       - name: Checkout
@@ -19,7 +19,7 @@ jobs:
 
       - name: Free disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost 2>/dev/null || true
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache 2>/dev/null || true
           sudo apt-get clean
           df -h /
 
@@ -28,69 +28,69 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev zip unzip python3 git curl wget device-tree-compiler gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
 
-      - name: Clone CN-Scars kernel (thirteen)
+      - name: Clone Xiaomi OSS kernel (munch-s-oss)
         run: |
-          git clone --depth 1 --branch thirteen https://github.com/CN-Scars/pixel_experience_kernel_xiaomi_sm8250_kernelSU.git kernel
-          echo "=== techpack wiring ==="
-          grep -n "techpack" kernel/Makefile | head -5
+          git clone --depth 1 --branch munch-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+          echo "=== version ==="
+          grep -E "^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION)" kernel/Makefile | head -4
+          echo "=== defconfig ==="
+          ls -l kernel/arch/arm64/configs/vendor/munch_user_defconfig
 
       - name: Download AOSP clang r416183b
         run: |
           git clone --depth 1 https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git clang
-          ls clang/bin | head -8
+          ./clang/bin/clang --version | head -2
 
-      - name: Apply build fixes
-        working-directory: kernel
-        run: python3 ../patches/fix_build.py
-
-      - name: Patch KernelSU v0.9.5
-        working-directory: kernel
+      - name: Install KernelSU v0.9.5
         run: |
-          curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
+          git clone --depth 1 --branch v0.9.5 https://github.com/tiann/KernelSU.git KernelSU
+          ln -sfn ../../KernelSU/kernel kernel/drivers/kernelsu
+          grep -q "kernelsu" kernel/drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> kernel/drivers/Makefile
+          grep -q "drivers/kernelsu/Kconfig" kernel/drivers/Kconfig || echo 'source "drivers/kernelsu/Kconfig"' >> kernel/drivers/Kconfig
+          echo "=== wiring ==="
+          grep -n kernelsu kernel/drivers/Makefile kernel/drivers/Kconfig
+          echo "=== ksu dir ==="
+          ls kernel/drivers/kernelsu/ | head -20
+
+      - name: Patch KernelSU manual hooks
+        run: python3 patches/ksu_hooks.py kernel
 
       - name: Configure
         working-directory: kernel
         run: |
           export PATH="$PWD/../clang/bin:$PATH"
-          make ARCH=arm64 O=out CC=clang defconfig 2>&1 | tail -3
-          scripts/kconfig/merge_config.sh -O out out/.config arch/arm64/configs/vendor/xiaomi/sm8250-common.config arch/arm64/configs/vendor/xiaomi/munch.config 2>&1 | tail -20
-          cat >> out/.config <<'CFG'
-          CONFIG_DRM_MSM=y
-          CONFIG_DRM_MSM_DSI=y
-          CONFIG_DRM_MSM_DSI_PLL=y
-          CONFIG_MMC_SDHCI_MSM=y
-          CONFIG_MMC_CQHCI=y
-          CONFIG_QPNP_SMB5_MUNCH=y
-          CONFIG_QPNP_SMB5=n
-          CONFIG_USB_PD_POLICY=y
-          CONFIG_QCOM_VOTABLE=y
-          CONFIG_KSU=y
-          # CONFIG_MODVERSIONS is not set
-          # CONFIG_DYNAMIC_DEBUG is not set
-          # CONFIG_DEBUG_INFO is not set
-          CFG
-          make ARCH=arm64 O=out CC=clang olddefconfig 2>&1 | tail -5
-          echo "===== RESOLVED CONFIG ====="
-          grep -E "^CONFIG_(DRM_MSM|DRM=|MMC_SDHCI_MSM|MMC_CQHCI|QPNP_SMB5|USB_PD_POLICY|KSU|MODVERSIONS|DYNAMIC_DEBUG|DEBUG_INFO|LOCALVERSION)[= ]" out/.config
-          echo "===== KCONFIG SYMBOL CHECK ====="
-          grep -c "CONFIG_KSU" out/.config || true
+          make ARCH=arm64 O=out vendor/munch_user_defconfig 2>&1 | tail -3
+          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO
+          make ARCH=arm64 O=out olddefconfig 2>&1 | tail -3
+          echo "===== CONFIG CHECK ====="
+          grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|LOCALVERSION)=" out/.config
+          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS) " out/.config
 
       - name: Build kernel
         working-directory: kernel
         run: |
           set -o pipefail
           export PATH="$PWD/../clang/bin:$PATH"
-          WFLAGS="-Wno-error=incompatible-function-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=format -Wno-error=enum-conversion"
+          WFLAGS="-Wno-error=incompatible-function-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=format -Wno-error=enum-conversion -Wno-error=address-of-packed-member"
           make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image 2>&1 | tee ../build.log
-          ls -lh out/arch/arm64/boot/ || true
+          ls -lh out/arch/arm64/boot/
+          echo "===== KSU SYMBOLS IN VMLINUX ====="
+          aarch64-linux-gnu-nm out/vmlinux | grep " ksu_" | head -10 || echo "no ksu symbols"
+
+      - name: Stage Image
+        run: |
+          mkdir -p out_img
+          cp kernel/out/arch/arm64/boot/Image out_img/Image
+          gzip -9 -c out_img/Image > out_img/Image.gz || true
+          ls -lh out_img/
 
       - name: Upload kernel Image
         uses: actions/upload-artifact@v4
         with:
           name: kernel-image
           path: |
-            kernel/out/arch/arm64/boot/Image
-            kernel/out/arch/arm64/boot/Image.gz
+            out_img/Image
+            out_img/Image.gz
           if-no-files-found: warn
 
       - name: Push build log on failure
