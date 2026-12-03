@@ -156,13 +156,13 @@ jobs:
           set -x
           export PATH="$PWD/../clang/bin:$PATH"
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- vendor/munch_user_defconfig
-          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG
+          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG -d LOCALVERSION_AUTO
           if [ "${{ matrix.variant }}" = "exec" ]; then
             ./scripts/config --file out/.config -d RELOCATABLE -d RANDOMIZE_BASE
           fi
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
-          echo "===== UTS_RELEASE ====="
-          cat out/include/generated/utsrelease.h
+          echo "===== LOCALVERSION ====="
+          grep -E "CONFIG_LOCALVERSION" out/.config || true
           echo "===== CONFIG CHECK (${{ matrix.variant }}) ====="
           grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|MODULE_REL_CRCS|HAVE_ARCH_PREL32_RELOCATIONS|DRM|DRM_MIPI_DSI|DRM_MSM|RELOCATABLE|RANDOMIZE_BASE|LOCALVERSION|LOCALVERSION_AUTO)=" out/.config || true
           grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG|RELOCATABLE|LOCALVERSION_AUTO) " out/.config || true
@@ -177,7 +177,12 @@ jobs:
           make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image
           ls -lh out/arch/arm64/boot/
           aarch64-linux-gnu-nm out/vmlinux | grep " ksu_" | head -5 || true
-          strings out/arch/arm64/boot/Image | grep -m1 "4.19.157-perf" || true
+          VM=$(strings out/arch/arm64/boot/Image | grep -m1 -oE "4\.19\.157-perf[^ ]*" || true)
+          echo "vermagic-grep = [$VM]"
+          if [ "$VM" != "4.19.157-perf" ]; then
+            echo "FATAL: vermagic is [$VM], stock modules need exactly [4.19.157-perf]"
+            exit 1
+          fi
 
       - name: Stage Image
         run: |
@@ -189,19 +194,6 @@ jobs:
           gzip -9 -c out_img/Image > out_img/Image.gz
           gzip -6 -c kernel/out/vmlinux > out_img/vmlinux.gz
           ls -lh out_img/
-
-      - name: Commit Image to branch
-        if: success()
-        run: |
-          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
-          set -x
-          mkdir -p "out/${{ matrix.variant }}"
-          cp out_img/Image.gz out_img/config.txt "out/${{ matrix.variant }}/"
-          git config user.name "ci-bot"
-          git config user.email "ci@bot.local"
-          git add "out/${{ matrix.variant }}"
-          git commit -m "ci: image ${{ matrix.variant }} run ${{ github.run_number }} [skip ci]" || true
-          git push origin HEAD:refs/heads/img-${{ matrix.variant }} --force
 
       - name: Upload kernel Image
         uses: actions/upload-artifact@v4
