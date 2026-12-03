@@ -31,7 +31,8 @@ jobs:
       - name: Clone CN-Scars kernel (thirteen)
         run: |
           git clone --depth 1 --branch thirteen https://github.com/CN-Scars/pixel_experience_kernel_xiaomi_sm8250_kernelSU.git kernel
-          ls kernel/arch/arm64/configs/vendor/xiaomi/ | head -20
+          echo "=== techpack wiring ==="
+          grep -n "techpack" kernel/Makefile | head -5
 
       - name: Download AOSP clang r416183b
         run: |
@@ -40,14 +41,39 @@ jobs:
 
       - name: Apply build fixes
         working-directory: kernel
-        run: |
-          python3 ../patches/fix_build.py
+        run: python3 ../patches/fix_build.py
 
       - name: Patch KernelSU v0.9.5
         working-directory: kernel
         run: |
           curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
-          ls KernelSU/kernel/ksu.c && echo "KSU injected OK"
+
+      - name: Configure
+        working-directory: kernel
+        run: |
+          export PATH="$PWD/../clang/bin:$PATH"
+          make ARCH=arm64 O=out CC=clang defconfig 2>&1 | tail -3
+          scripts/kconfig/merge_config.sh -O out out/.config arch/arm64/configs/vendor/xiaomi/sm8250-common.config arch/arm64/configs/vendor/xiaomi/munch.config 2>&1 | tail -20
+          cat >> out/.config <<'CFG'
+          CONFIG_DRM_MSM=y
+          CONFIG_DRM_MSM_DSI=y
+          CONFIG_DRM_MSM_DSI_PLL=y
+          CONFIG_MMC_SDHCI_MSM=y
+          CONFIG_MMC_CQHCI=y
+          CONFIG_QPNP_SMB5_MUNCH=y
+          CONFIG_QPNP_SMB5=n
+          CONFIG_USB_PD_POLICY=y
+          CONFIG_QCOM_VOTABLE=y
+          CONFIG_KSU=y
+          # CONFIG_MODVERSIONS is not set
+          # CONFIG_DYNAMIC_DEBUG is not set
+          # CONFIG_DEBUG_INFO is not set
+          CFG
+          make ARCH=arm64 O=out CC=clang olddefconfig 2>&1 | tail -5
+          echo "===== RESOLVED CONFIG ====="
+          grep -E "^CONFIG_(DRM_MSM|DRM=|MMC_SDHCI_MSM|MMC_CQHCI|QPNP_SMB5|USB_PD_POLICY|KSU|MODVERSIONS|DYNAMIC_DEBUG|DEBUG_INFO|LOCALVERSION)[= ]" out/.config
+          echo "===== KCONFIG SYMBOL CHECK ====="
+          grep -c "CONFIG_KSU" out/.config || true
 
       - name: Build kernel
         working-directory: kernel
@@ -55,11 +81,7 @@ jobs:
           set -o pipefail
           export PATH="$PWD/../clang/bin:$PATH"
           WFLAGS="-Wno-error=incompatible-function-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=format -Wno-error=enum-conversion"
-          make ARCH=arm64 O=out CC=clang defconfig 2>&1 | tee ../build.log
-          scripts/kconfig/merge_config.sh -O out out/.config arch/arm64/configs/vendor/xiaomi/sm8250-common.config arch/arm64/configs/vendor/xiaomi/munch.config 2>&1 | tee -a ../build.log
-          make ARCH=arm64 O=out CC=clang olddefconfig 2>&1 | tee -a ../build.log
-          grep -E "CONFIG_LOCALVERSION|CONFIG_MACH_XIAOMI_MUNCH|CONFIG_MODVERSIONS|CONFIG_KEXEC|CONFIG_DYNAMIC_DEBUG" out/.config | tee -a ../build.log || true
-          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image 2>&1 | tee -a ../build.log
+          make -j$(nproc) ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="$WFLAGS" Image 2>&1 | tee ../build.log
           ls -lh out/arch/arm64/boot/ || true
 
       - name: Upload kernel Image
