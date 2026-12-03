@@ -60,6 +60,38 @@ jobs:
           chmod +x kernel/scripts/gcc-wrapper.py
           head -5 kernel/scripts/gcc-wrapper.py
 
+      - name: Add DRM display stubs
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          set -x
+          cat > kernel/drivers/gpu/drm/dsi_stub.c <<'CEOF'
+          // Stubs for the Xiaomi DRM sysfs hooks whose real bodies live in the
+          // closed techpack/display (shipped on device as msm_drm.ko).
+          #include <linux/kernel.h>
+          #include <linux/types.h>
+
+          long dsi_display_set_disp_param(void *a, void *b, void *c) { return 0; }
+          long dsi_display_get_disp_param(void *a, void *b, void *c) { return 0; }
+          long dsi_display_write_mipi_reg(void *a, void *b, void *c) { return 0; }
+          long dsi_display_read_mipi_reg(void *a, void *b, void *c) { return 0; }
+          long dsi_display_read_oled_pmic_id(void *a, void *b, void *c) { return 0; }
+          long dsi_display_read_panel_info(void *a, void *b, void *c) { return 0; }
+          long dsi_display_read_wp_info(void *a, void *b, void *c) { return 0; }
+          long dsi_display_read_dynamic_fps(void *a, void *b, void *c) { return 0; }
+          long dsi_display_set_doze_brightness(void *a, void *b, void *c) { return 0; }
+          long dsi_display_get_doze_brightness(void *a, void *b, void *c) { return 0; }
+          long dsi_display_read_gamma_param(void *a, void *b, void *c) { return 0; }
+          long dsi_display_print_gamma_param(void *a, void *b, void *c) { return 0; }
+          long dsi_display_fod_get(void *a, void *b, void *c) { return 0; }
+          long complete_commit_time_get(void *a, void *b, void *c) { return 0; }
+          long dsi_display_set_thermal_hbm_disabled(void *a, void *b, void *c) { return 0; }
+          long dsi_display_get_thermal_hbm_disabled(void *a, void *b, void *c) { return 0; }
+          long dsi_display_get_hw_vsync_info(void *a, void *b, void *c) { return 0; }
+          long smart_fps_value_show(void *a, void *b, void *c) { return 0; }
+          CEOF
+          echo 'obj-y += dsi_stub.o' >> kernel/drivers/gpu/drm/Makefile
+          tail -3 kernel/drivers/gpu/drm/Makefile
+
       - name: Download AOSP clang r416183b
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
@@ -93,11 +125,11 @@ jobs:
           set -x
           export PATH="$PWD/../clang/bin:$PATH"
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- vendor/munch_user_defconfig
-          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO
+          ./scripts/config --file out/.config -e KSU -e OVERLAY_FS -d DEBUG_INFO -d DYNAMIC_DEBUG
           make ARCH=arm64 O=out CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           echo "===== CONFIG CHECK ====="
           grep -E "^CONFIG_(KSU|OVERLAY_FS|MODVERSIONS|DRM|DRM_MIPI_DSI|DRM_MSM|LOCALVERSION)=" out/.config || true
-          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS) " out/.config || true
+          grep -E "^# CONFIG_(DRM_MSM|MODVERSIONS|DYNAMIC_DEBUG) " out/.config || true
 
       - name: Build kernel
         working-directory: kernel
